@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Студенты группы</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}" />
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const groupId = [[${group.id}]];
+        /*]]>*/
+    </script>
+</head>
+<body>
+<div class="container">
+    <h1>Группа: <span th:text="${group.name}"></span></h1>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Дата принятия</th>
+            <th>ФИО студента</th>
+            <th>Действия</th>
+        </tr>
+        </thead>
+        <tbody id="studentList">
+        <tr th:each="student : ${students}">
+            <td th:text="${#temporals.format(student.createdAt, 'dd.MM.yyyy')}"></td>
+            <td th:text="${student.fullName}"></td>
+            <td>
+                <button th:data-id="${student.id}" onclick="deleteStudent(this)">Удалить</button>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="actions">
+        <input type="text" id="fullName" placeholder="ФИО студента"/>
+        <button onclick="addStudent()">Принять нового студента</button>
+        <button class="back-button" onclick="window.location.href='/groups'">← Назад к списку групп</button>
+    </div>
+</div>
+
+<script>
+    function addStudent() {
+        const name = document.getElementById('fullName').value.trim();
+        if (!name) return alert('Введите ФИО');
+
+        fetch('/students/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'fullName=' + encodeURIComponent(name) + '&groupId=' + groupId
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('Сервер вернул статус: ' + res.status);
+            return res.text();
+        })
+        .then(html => {
+            document.getElementById('studentList').insertAdjacentHTML('beforeend', html);
+            document.getElementById('fullName').value = '';
+        })
+        .catch(err => {
+            console.error('Ошибка при добавлении студента:', err);
+            alert('Не удалось добавить студента');
+        });
+    }
+
+    function deleteStudent(button) {
+        const id = button.getAttribute('data-id');
+        if (!id) return;
+
+        fetch(`/students/delete/${id}`, { method: 'POST' })
+        .then(() => {
+            button.textContent = 'Удалено';
+            button.disabled = true;
+            button.style.cursor = 'not-allowed';
+        })
+        .catch(err => {
+            console.error('Ошибка при удалении студента:', err);
+            alert('Не удалось удалить студента');
+        });
+    }
+</script>
+</body>
+</html>
